@@ -1,0 +1,35 @@
+pkgname=formal-messages
+pkgver=0.1.3
+pkgrel=1
+pkgdesc='Native iMessage client for Petrel and BlueBubbles'
+arch=(x86_64 aarch64)
+url=https://github.com/FormalStudio/messages
+license=(MIT)
+# Rust links the bundled C objects directly with lld.
+options=(!lto)
+depends=(gcc-libs fontconfig freetype2 libxkbcommon-x11 wayland vulkan-icd-loader
+         libglvnd libx11 libxcb libxcursor libxi libxrandr libnotify xdg-utils alsa-lib)
+makedepends=('rust>=1.98' git cmake clang desktop-file-utils)
+optdepends=('gst-plugins-good: media playback' 'gst-libav: extra audio and video codecs')
+_rev=dfaca5799c039ce3091bddd8de3595e972446196
+source=("messages-$_rev.tar.gz::$url/archive/$_rev.tar.gz")
+sha256sums=(7cb0ba64d4f7d9875b7670f221dbf753ad93c43bc529a253a3fe0757ed0604c0)
+
+build() {
+  cd "messages-$_rev"
+  cargo build --release --locked --target-dir target -p messages
+}
+
+check() {
+  cd "messages-$_rev"
+  desktop-file-validate packaging/linux/dev.formalsnake.messages.desktop
+}
+
+package() {
+  cd "messages-$_rev"
+  local id=dev.formalsnake.messages
+  install -Dm755 target/release/messages "$pkgdir/usr/bin/messages"
+  install -Dm644 "packaging/linux/$id.desktop" "$pkgdir/usr/share/applications/$id.desktop"
+  install -Dm644 "packaging/linux/$id.png" "$pkgdir/usr/share/icons/hicolor/512x512/apps/$id.png"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

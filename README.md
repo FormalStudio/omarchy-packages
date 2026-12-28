@@ -1,12 +1,12 @@
-# AirPods, iPhone and Nothing on Omarchy
+# Messages, AirPods, iPhone and Nothing on Omarchy
 
-Check each AirPod’s battery, dismiss an iPhone notification or change the EQ on a pair of Nothing headphones. Each package works independently of Dwerg and FormalShell.
+Send iMessages through [Petrel](https://github.com/FormalStudio/petrel) on your Mac, check each AirPod’s battery, dismiss an iPhone notification or change the EQ on Nothing headphones. Each package works independently of Dwerg and FormalShell.
 
 <img src="https://raw.githubusercontent.com/FormalStudio/omarchy-pods/bed4b892f6af2d7d9a206eec14351dad81671f45/preview.png" width="360" alt="AirPods Pro 3 in the Omarchy bar showing battery levels and listening modes">
 
 ## Install on Arch
 
-Start with Bluetooth running. Use a regular account for makepkg. Each recipe pins its sources by commit and SHA-256.
+Use a regular account for makepkg. Start Bluetooth for the phone and headset packages. Each recipe pins its sources by commit and SHA-256.
 
 ```sh
 sudo pacman -S --needed base-devel git
@@ -15,6 +15,21 @@ cd omarchy-packages
 ```
 
 Run the sections you want from that directory. The widgets need an Omarchy release with `omarchy plugin`. If you already have a widget with the same ID, keep your existing copy or remove it through Omarchy before linking the packaged one. Check for older user services and local installs first. Only one daemon should control a headset at a time.
+
+## Messages and Petrel
+
+[Messages](https://github.com/FormalStudio/messages) is the Linux client. [Petrel](https://github.com/FormalStudio/petrel) runs on an Apple silicon Mac signed in to iMessage. You can use Messages without pairing an iPhone.
+
+1. **On Omarchy**, build the client with `(cd formal-messages && makepkg -si)`. Launch **Messages** from the app menu.
+2. **On the Mac**, follow [Petrel’s installation steps](https://github.com/FormalStudio/petrel#install). Install the app once. Each Mac user starts their own LaunchAgent and grants permissions while their desktop is on screen.
+3. **In your own Mac login**, run `/Applications/Petrel.app/Contents/MacOS/petrel pair`. For a managed install with Petrel on your PATH, run `petrel pair`.
+4. Paste the entire private pairing link into the server address field in Messages. It includes the port, certificate fingerprint and token. Keep it out of shared configs, chat and logs.
+
+### Two people sharing a Mac
+
+Keep both users logged in with Fast User Switching. With Petrel 0.1.5 or later, start the existing server first. If it uses 7337, the next account normally gets 7338. Each account remembers its own port and has its own message history and pairing link. If either port changes, pair that client again.
+
+For a fixed address or an older Petrel release, set `listen = "[::]:7338"` in the second account’s `~/Library/Application Support/Petrel/config.toml` before starting its server. Pick a different free port if needed.
 
 ## AirPods
 
