@@ -1,0 +1,55 @@
+pkgname=formal-iphone
+pkgver=1.0.0.r1
+pkgrel=1
+pkgdesc='iPhone notifications and media controls over Bluetooth, with an Omarchy widget'
+arch=(any)
+url=https://github.com/FormalStudio/omarchy-iphone
+license=(MIT GPL-2.0-or-later)
+depends=(bluez python-dasbus python-typer python-gobject systemd libnotify wl-clipboard)
+makedepends=(python-build python-installer python-hatchling)
+conflicts=(ancs4linux)
+_phone=1f6285b09efe0798382eac03dbddc8c9d77bf638
+_ancs=6c75e4b1908aba0876f2091ea1f40be6de4d78a8
+source=("omarchy-iphone-$_phone.tar.gz::$url/archive/$_phone.tar.gz"
+        "ancs4linux-$_ancs.tar.gz::https://github.com/FormalStudio/ancs4linux/archive/$_ancs.tar.gz")
+sha256sums=(e697228f47cc25792d8bad239eb81d3916137a41c2937fdd69eb38ed16029187
+            0293c5c05a553ed89ecb1477453b876ee818888a12f44491edb0057597f50077)
+
+prepare() {
+  cd "ancs4linux-$_ancs"
+  patch -Np1 < "../omarchy-iphone-$_phone/patches/ancs4linux-metadata.patch"
+}
+
+build() {
+  cd "ancs4linux-$_ancs"
+  python -m build --wheel --no-isolation
+}
+
+check() {
+  cd "omarchy-iphone-$_phone"
+  bin/omarchy-iphone-bridge --help
+  bin/omarchy-iphone-ams --help
+}
+
+package() {
+  cd "ancs4linux-$_ancs"
+  python -m installer --destdir="$pkgdir" dist/*.whl
+  install -d "$pkgdir/usr/lib/sysusers.d"
+  echo 'g ancs4linux -' > "$pkgdir/usr/lib/sysusers.d/ancs4linux.conf"
+  local unit
+  for unit in ancs4linux-observer ancs4linux-advertising; do
+    install -Dm644 "autorun/$unit.xml" "$pkgdir/usr/share/dbus-1/system.d/$unit.conf"
+    install -Dm644 "autorun/$unit.service" "$pkgdir/usr/lib/systemd/system/$unit.service"
+    sed -i 's|/usr/local/bin/|/usr/bin/|' "$pkgdir/usr/lib/systemd/system/$unit.service"
+  done
+
+  cd "../omarchy-iphone-$_phone"
+  local widget="/usr/share/$pkgname/io.github.kbbahapro.iphone"
+  install -Dm644 -t "$pkgdir$widget" manifest.json *.qml *.js
+  install -Dm755 -t "$pkgdir$widget/bin" bin/*
+  local file
+  for file in bin/*; do
+    ln -s "$widget/$file" "$pkgdir/usr/$file"
+  done
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

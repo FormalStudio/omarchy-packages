@@ -1,0 +1,28 @@
+pkgname=nothingctl
+pkgver=0.2.0
+pkgrel=1
+pkgdesc='Control Nothing and CMF headphones and stream status as JSON'
+arch=(x86_64 aarch64)
+url=https://github.com/FormalStudio/nothingctl
+license=(MIT)
+depends=(bluez dbus gcc-libs)
+makedepends=(rust)
+_rev=b89088ec61ae1a77a2e75e365b4ff1c63057c611
+source=("nothingctl-$_rev.tar.gz::$url/archive/$_rev.tar.gz")
+sha256sums=(f86f8c29986247c69312b65a728c015b5e12bc7b86366e8f3cabd9c3dec3ffd9)
+
+build() {
+  cd "nothingctl-$_rev"
+  cargo build --release --locked --target-dir target
+}
+
+check() {
+  cd "nothingctl-$_rev"
+  cargo test --locked --target-dir target
+}
+
+package() {
+  cd "nothingctl-$_rev"
+  install -Dm755 target/release/nothingctl "$pkgdir/usr/bin/nothingctl"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

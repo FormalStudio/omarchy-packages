@@ -1,0 +1,33 @@
+pkgname=formal-airpods
+pkgver=1.3.6.r1
+pkgrel=1
+pkgdesc='AirPods daemon, control CLI and Omarchy widget with heart rate and motion support'
+arch=(x86_64 aarch64)
+url=https://github.com/FormalStudio/omarchy-pods
+license=(GPL-3.0-only MIT)
+depends=(bluez qt6-connectivity qt6-declarative libpulse openssl)
+makedepends=(cmake ninja qt6-tools)
+conflicts=(librepods openpods)
+_rev=bed4b892f6af2d7d9a206eec14351dad81671f45
+source=("omarchy-pods-$_rev.tar.gz::$url/archive/$_rev.tar.gz")
+sha256sums=(3015c68355c44eef92cbf21db469d39c0e01a3e2cc498e4e7b08e491ded10199)
+
+build() {
+  cmake -S "omarchy-pods-$_rev/daemon" -B build -G Ninja \
+    -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release
+  cmake --build build --parallel 4
+}
+
+check() {
+  ctest --test-dir build --output-on-failure
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  cd "omarchy-pods-$_rev"
+  install -Dm644 daemon/librepods.service "$pkgdir/usr/lib/systemd/user/librepods.service"
+  sed -i 's|%h/.local/bin/|/usr/bin/|' "$pkgdir/usr/lib/systemd/user/librepods.service"
+  rm "$pkgdir/usr/share/systemd/user/librepods.service"
+  install -Dm644 -t "$pkgdir/usr/share/$pkgname/io.github.thisisgm.omapods" manifest.json *.qml *.js
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
